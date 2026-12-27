@@ -756,8 +756,8 @@ class MatrixTest {
             Mat4(
                 Float4(1.0f, 0.0f, 0.0f, 0.0f),
                 Float4(0.0f, 2.0f, 0.0f, 0.0f),
-                Float4(0.0f, 0.0f, -2.0f, 0.0f),
-                Float4(-2.0f, -7.0f, -11.0f, 1.0f),
+                Float4(0.0f, 0.0f, -1.0f, 0.0f),
+                Float4(-2.0f, -7.0f, -5.0f, 1.0f),
             ).toFloatArray(),
             ortho(
                 l = 1f,
@@ -768,6 +768,25 @@ class MatrixTest {
                 f = 6f,
             ).toFloatArray()
         )
+    }
+
+    @Test
+    fun orthoMapsVolumeCornersToZeroOneDepth() {
+        val clippingPlanes = listOf(1f to 11f, 0.1f to 100f, -5f to 5f, 10f to 1f)
+
+        for ((near, far) in clippingPlanes) {
+            val projection = ortho(l = -2f, r = 6f, b = -1f, t = 3f, n = near, f = far)
+
+            for ((distance, depth) in listOf(near to 0f, far to 1f)) {
+                for ((x, ndcX) in listOf(-2f to -1f, 6f to 1f)) {
+                    for ((y, ndcY) in listOf(-1f to -1f, 3f to 1f)) {
+                        val clip = projection * Float4(x, y, -distance, 1f)
+
+                        assertArrayEquals(Float4(ndcX, ndcY, depth, 1f).toFloatArray(), clip.toFloatArray())
+                    }
+                }
+            }
+        }
     }
 
     @Test
