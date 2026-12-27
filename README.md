@@ -31,6 +31,7 @@ This fork differs from the [upstream implementation](https://github.com/romaingu
 - `perspective` defaults to right-handed coordinates and maps near/far depth to
   `[0, 1]`; upstream uses left-handed coordinates and `[-1, 1]`. Both
   `perspectiveRH` and `perspectiveLH` use `[0, 1]` depth.
+- `ortho` maps near/far depth to `[0, 1]`; upstream uses `[-1, 1]`.
 
 ## Maven
 
@@ -234,6 +235,17 @@ The vertical field of view is in radians, and the aspect ratio is width / height
 val projection = perspective(fov = radians(60.0f), ratio = 16.0f / 9.0f, near = 0.1f, far = 100.0f)
 val clipSpacePoint = projection * view * Float4(worldSpacePoint, 1.0f)
 val normalizedDevicePoint = clipSpacePoint.xyz / clipSpacePoint.w
+```
+
+### Orthographic projections
+
+`ortho` creates a right-handed projection and pairs with `lookAt` and `lookAtRH`.
+It maps the near and far clipping planes to normalized device depths 0 and 1,
+respectively.
+
+```kotlin
+val projection = ortho(l = -8.0f, r = 8.0f, b = -4.5f, t = 4.5f, n = 0.1f, f = 100.0f)
+val normalizedDevicePoint = projection * view * Float4(worldSpacePoint, 1.0f)
 ```
 
 ## Quaternions and rotations

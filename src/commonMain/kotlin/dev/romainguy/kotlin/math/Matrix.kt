@@ -1445,23 +1445,25 @@ fun perspectiveLH(fov: Float, ratio: Float, near: Float, far: Float): Mat4 {
 }
 
 /**
- * Returns an orthographic projection matrix.
+ * Returns a right-handed orthographic projection matrix with zero-to-one depth.
+ * The camera looks along its negative Z axis. The near and far clipping planes map to
+ * normalized device depths 0 and 1, respectively.
  *
  * @param l The left clipping plane.
  * @param r The right clipping plane.
  * @param b The bottom clipping plane.
  * @param t The top clipping plane.
- * @param n The near clipping plane.
- * @param f The far clipping plane.
+ * @param n The distance to the near clipping plane.
+ * @param f The distance to the far clipping plane.
  */
 fun ortho(l: Float, r: Float, b: Float, t: Float, n: Float, f: Float) = Mat4(
     Float4(x = 2.0f / (r - l)),
     Float4(y = 2.0f / (t - b)),
-    Float4(z = -2.0f / (f - n)),
+    Float4(z = -1.0f / (f - n)),
     Float4(
         -(r + l) / (r - l),
         -(t + b) / (t - b),
-        -(f + n) / (f - n),
+        -n / (f - n),
         1.0f
     )
 )
