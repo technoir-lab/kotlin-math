@@ -24,6 +24,8 @@ This fork differs from the [upstream implementation](https://github.com/romaingu
 - Angle inputs and outputs use radians, following GLM. Upstream uses degrees for
   perspective FOV, axis-angle and vector Euler constructors, and Euler-angle
   outputs. Use `radians()` and `degrees()` for explicit conversions.
+- `Mat4.rotation` returns ZYX Euler angles that `rotation(Float3)` turns back into
+  the same rotation; upstream uses a different order and reverses the Y angle.
 - `lookAt` returns a right-handed world-to-camera view matrix; upstream returns
   a camera-to-world transform. Explicit `lookAtRH` and `lookAtLH` variants are available.
 - `perspective` defaults to right-handed coordinates and maps near/far depth to

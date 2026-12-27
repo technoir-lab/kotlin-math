@@ -469,6 +469,50 @@ class MatrixTest {
     }
 
     @Test
+    fun matrixRotationPropertyPreservesSingleAxisAngles() {
+        val angle = radians(30f)
+        val cases = listOf(
+            Float3(x = angle),
+            Float3(x = -angle),
+            Float3(y = angle),
+            Float3(y = -angle),
+            Float3(z = angle),
+            Float3(z = -angle),
+            Float3(x = HALF_PI),
+            Float3(x = -HALF_PI),
+            Float3(y = HALF_PI),
+            Float3(y = -HALF_PI),
+        )
+
+        for (expected in cases) {
+            val angles = rotation(expected).rotation
+
+            assertArrayEquals(expected.toFloatArray(), angles.toFloatArray())
+        }
+    }
+
+    @Test
+    fun matrixRotationPropertyReconstructsRotation() {
+        val cases = listOf(
+            Float3(0.25f, -0.4f, 0.6f),
+            Float3(-1.2f, 0.9f, 2.5f),
+            Float3(0.3f, HALF_PI, 0.8f),
+            Float3(0.3f, -HALF_PI, 0.8f),
+            Float3(HALF_PI, 0.5f, -0.7f),
+            Float3(-HALF_PI, 0.5f, -0.7f),
+        )
+
+        for (angles in cases) {
+            val expected = rotation(angles)
+            val transform = translation(Float3(1f, 2f, 3f)) * expected * scale(Float3(2f, 3f, 4f))
+
+            val reconstructed = rotation(transform.rotation)
+
+            assertMatEquals(expected, reconstructed)
+        }
+    }
+
+    @Test
     fun quaternion() {
         assertArrayEquals(
             normalize(Quaternion(1f, 2f, 3f, 1.0f)).toFloatArray(),

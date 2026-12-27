@@ -562,21 +562,14 @@ data class Mat4(
         get() = w.xyz
 
     /**
-     * The rotation of the matrix as Euler angles (in radians).
+     * The rotation of the matrix as per-axis Euler angles in radians, ignoring scale.
+     *
+     * The angles use [RotationsOrder.ZYX], the default order of the Euler angle functions, so passing
+     * them to `rotation(Float3)` reconstructs the rotation. To use a different order, extract the
+     * rotation matrix with `rotation(Mat4)` and call [toEulerAngles] on it.
      */
     val rotation: Float3
-        get() {
-            val x = normalize(right)
-            val y = normalize(up)
-            val z = normalize(forward)
-
-            return when {
-                z.y <= -1.0f -> Float3(-HALF_PI, 0.0f, atan2( x.z,  y.z))
-                z.y >=  1.0f -> Float3( HALF_PI, 0.0f, atan2(-x.z, -y.z))
-                else -> Float3(
-                        -asin(z.y), -atan2(z.x, z.z), atan2( x.y,  y.y))
-            }
-        }
+        get() = eulerAngles(rotation(this))
 
     /**
      * The upper-left 3x3 portion of this matrix.
