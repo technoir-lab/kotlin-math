@@ -796,21 +796,38 @@ class MatrixTest {
 
     @Test
     fun ortho() {
-        assertArrayEquals(
+        val result = ortho(l = 1f, r = 3f, b = 3f, t = 4f, n = 5f, f = 6f)
+
+        assertMatEquals(orthoRH(l = 1f, r = 3f, b = 3f, t = 4f, n = 5f, f = 6f), result)
+    }
+
+    @Test
+    fun orthoRH() {
+        val result = orthoRH(l = 1f, r = 3f, b = 3f, t = 4f, n = 5f, f = 6f)
+
+        assertMatEquals(
             Mat4(
-                Float4(1.0f, 0.0f, 0.0f, 0.0f),
-                Float4(0.0f, 2.0f, 0.0f, 0.0f),
-                Float4(0.0f, 0.0f, -1.0f, 0.0f),
-                Float4(-2.0f, -7.0f, -5.0f, 1.0f),
-            ).toFloatArray(),
-            ortho(
-                l = 1f,
-                r = 3f,
-                b = 3f,
-                t = 4f,
-                n = 5f,
-                f = 6f,
-            ).toFloatArray()
+                Float4(x = 1f),
+                Float4(y = 2f),
+                Float4(z = -1f),
+                Float4(-2f, -7f, -5f, 1f)
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun orthoLH() {
+        val result = orthoLH(l = 1f, r = 3f, b = 3f, t = 4f, n = 5f, f = 6f)
+
+        assertMatEquals(
+            Mat4(
+                Float4(x = 1f),
+                Float4(y = 2f),
+                Float4(z = 1f),
+                Float4(-2f, -7f, -5f, 1f)
+            ),
+            result
         )
     }
 
@@ -819,16 +836,45 @@ class MatrixTest {
         val clippingPlanes = listOf(1f to 11f, 0.1f to 100f, -5f to 5f, 10f to 1f)
 
         for ((near, far) in clippingPlanes) {
-            val projection = ortho(l = -2f, r = 6f, b = -1f, t = 3f, n = near, f = far)
+            val projections = listOf(
+                ortho(l = -2f, r = 6f, b = -1f, t = 3f, n = near, f = far) to -1f,
+                orthoRH(l = -2f, r = 6f, b = -1f, t = 3f, n = near, f = far) to -1f,
+                orthoLH(l = -2f, r = 6f, b = -1f, t = 3f, n = near, f = far) to 1f,
+            )
 
-            for ((distance, depth) in listOf(near to 0f, far to 1f)) {
-                for ((x, ndcX) in listOf(-2f to -1f, 6f to 1f)) {
-                    for ((y, ndcY) in listOf(-1f to -1f, 3f to 1f)) {
-                        val clip = projection * Float4(x, y, -distance, 1f)
+            for ((projection, direction) in projections) {
+                for ((distance, depth) in listOf(near to 0f, far to 1f)) {
+                    for ((x, ndcX) in listOf(-2f to -1f, 6f to 1f)) {
+                        for ((y, ndcY) in listOf(-1f to -1f, 3f to 1f)) {
+                            val clip = projection * Float4(x, y, direction * distance, 1f)
 
-                        assertArrayEquals(Float4(ndcX, ndcY, depth, 1f).toFloatArray(), clip.toFloatArray())
+                            assertArrayEquals(Float4(ndcX, ndcY, depth, 1f).toFloatArray(), clip.toFloatArray())
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    fun orthoPairsWithMatchingLookAtHandedness() {
+        val eye = Float3(1f, -2f, 3f)
+        val forward = Float3(0.6f, 0f, -0.8f)
+        val target = eye + forward
+        val near = 0.5f
+        val far = 20f
+
+        val viewProjections = listOf(
+            ortho(l = -4f, r = 4f, b = -2f, t = 2f, n = near, f = far) * lookAt(eye, target),
+            orthoRH(l = -4f, r = 4f, b = -2f, t = 2f, n = near, f = far) * lookAtRH(eye, target),
+            orthoLH(l = -4f, r = 4f, b = -2f, t = 2f, n = near, f = far) * lookAtLH(eye, target),
+        )
+
+        for (viewProjection in viewProjections) {
+            for ((distance, depth) in listOf(near to 0f, far to 1f)) {
+                val clip = viewProjection * Float4(eye + forward * distance, 1f)
+
+                assertArrayEquals(Float4(z = depth, w = 1f).toFloatArray(), clip.toFloatArray())
             }
         }
     }
