@@ -1417,7 +1417,7 @@ fun perspectiveRH(fov: Float, ratio: Float, near: Float, far: Float): Mat4 {
         Float4(x = 1.0f / (ratio * tanHalfFov)),
         Float4(y = 1.0f / tanHalfFov),
         Float4(z = far / (near - far), w = -1.0f),
-        Float4(z = -(far * near) / (far - near))
+        Float4(z = perspectiveDepthOffset(near, far))
     )
 }
 
@@ -1440,8 +1440,17 @@ fun perspectiveLH(fov: Float, ratio: Float, near: Float, far: Float): Mat4 {
         Float4(x = 1.0f / (ratio * tanHalfFov)),
         Float4(y = 1.0f / tanHalfFov),
         Float4(z = far / (far - near), w = 1.0f),
-        Float4(z = -(far * near) / (far - near))
+        Float4(z = perspectiveDepthOffset(near, far))
     )
+}
+
+/**
+ * Returns `near * far / (near - far)`, the depth translation shared by the perspective projections.
+ *
+ * Dividing the larger distance first avoids overflow in `near * far` and underflow in the quotient.
+ */
+private fun perspectiveDepthOffset(near: Float, far: Float): Float {
+    return min(near, far) * (max(near, far) / (near - far))
 }
 
 /**

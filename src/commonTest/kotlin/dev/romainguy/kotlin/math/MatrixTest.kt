@@ -751,6 +751,34 @@ class MatrixTest {
     }
 
     @Test
+    fun perspectiveSupportsVeryLargeClippingDistances() {
+        val clippingPlanes = listOf(
+            2f to Float.MAX_VALUE,
+            Float.MAX_VALUE to 2f,
+            0.001f to Float.MAX_VALUE,
+            Float.MAX_VALUE to 0.001f,
+            1e20f to 1e30f,
+            1e30f to 1e20f,
+        )
+
+        for ((near, far) in clippingPlanes) {
+            val projections = listOf(
+                perspective(HALF_PI, 1f, near, far) to -1f,
+                perspectiveRH(HALF_PI, 1f, near, far) to -1f,
+                perspectiveLH(HALF_PI, 1f, near, far) to 1f,
+            )
+
+            for ((projection, direction) in projections) {
+                for ((distance, depth) in listOf(near to 0f, far to 1f)) {
+                    val clip = projection * Float4(z = direction * distance, w = 1f)
+
+                    assertEquals(depth, clip.z / clip.w, ABSOLUTE_TOLERANCE)
+                }
+            }
+        }
+    }
+
+    @Test
     fun perspectiveClipsPointsOutsideDepthRange() {
         val projections = listOf(
             perspective(radians(60f), 1f, 1f, 10f) to -1f,
