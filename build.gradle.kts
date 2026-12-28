@@ -41,11 +41,6 @@ kotlin {
     }
 
     sourceSets {
-        commonMain {
-            dependencies {
-                implementation(kotlin("stdlib-common"))
-            }
-        }
         commonTest {
             dependencies {
                 implementation(kotlin("test"))
