@@ -670,19 +670,136 @@ class MatrixTest {
 
     @Test
     fun lookTowards() {
+        val eye = Float3(1f, 2f, 3f)
+        val forward = Float3(4.4f, -2.5f, 3f)
+        val up = Float3(3f, 4f, 5f)
+
+        val result = lookTowards(eye, forward, up)
+
+        assertMatEquals(lookTowardsRH(eye, forward, up), result)
+    }
+
+    @Test
+    fun lookTowardsDefaultsToZUp() {
+        val eye = Float3(1f, 2f, 3f)
+        val forward = Float3(4.4f, -2.5f, 3f)
+        val up = Float3(z = 1f)
+
+        val view = lookTowards(eye, forward)
+        val rightHandedView = lookTowardsRH(eye, forward)
+        val leftHandedView = lookTowardsLH(eye, forward)
+
+        assertMatEquals(lookTowardsRH(eye, forward, up), view)
+        assertMatEquals(view, rightHandedView)
+        assertMatEquals(lookTowardsLH(eye, forward, up), leftHandedView)
+    }
+
+    @Test
+    fun lookTowardsRH() {
+        val eye = Float3(1f, 2f, 3f)
+        val forward = Float3(4.4f, -2.5f, 3f)
+        val up = Float3(3f, 4f, 5f)
+
+        val result = lookTowardsRH(eye, forward, up)
+
         assertMatEquals(
             Mat4(
-                Float4(-0.6549f, -0.3475f, 0.67100f, 0.0f),
-                Float4(0.10792f, 0.83584f, 0.53825f, 0.0f),
-                Float4(-0.74791f, 0.4249f, -0.50994f, 0.0f),
-                Float4(1.0f, 2.0f, 3.0f, 1.0f),
+                Float4(-0.6549632f, 0.1079229f, -0.7479144f, 0.0f),
+                Float4(-0.3475315f, 0.8358458f, 0.4249513f, 0.0f),
+                Float4(0.6710031f, 0.5382513f, -0.5099416f, 0.0f),
+                Float4(-0.6629831f, -3.3943683f, 1.4278365f, 1.0f),
             ),
-            lookTowards(
-                eye = Float3(1f, 2f, 3f),
-                forward = Float3(4.4f, -2.5f, 3f),
-                up = Float3(3f, 4f, 5f),
-            )
+            result
         )
+    }
+
+    @Test
+    fun lookTowardsLH() {
+        val eye = Float3(1f, 2f, 3f)
+        val forward = Float3(4.4f, -2.5f, 3f)
+        val up = Float3(3f, 4f, 5f)
+
+        val result = lookTowardsLH(eye, forward, up)
+
+        assertMatEquals(
+            Mat4(
+                Float4(0.6549632f, 0.1079229f, 0.7479144f, 0.0f),
+                Float4(0.3475315f, 0.8358458f, -0.4249513f, 0.0f),
+                Float4(-0.6710031f, 0.5382513f, 0.5099416f, 0.0f),
+                Float4(0.6629831f, -3.3943683f, -1.4278365f, 1.0f),
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun lookTowardsTransformsWorldSpaceToCameraSpace() {
+        val eye = Float3(1f, -2f, 3f)
+        val up = Float3(2f, 3f, 4f)
+        val directions = listOf(
+            Float3(x = 5f),
+            Float3(y = -5f),
+            Float3(z = 5f),
+            Float3(-5f, 5f, -2f),
+        )
+
+        for (forward in directions) {
+            val views = listOf(
+                lookTowards(eye, forward, up) to -1f,
+                lookTowardsRH(eye, forward, up) to -1f,
+                lookTowardsLH(eye, forward, up) to 1f,
+            )
+
+            for ((view, direction) in views) {
+                val cameraEye = view * Float4(eye, 1f)
+                val cameraTarget = view * Float4(eye + forward, 1f)
+                val cameraUp = view * Float4(up)
+
+                assertArrayEquals(Float4(w = 1f).toFloatArray(), cameraEye.toFloatArray())
+                assertArrayEquals(
+                    Float4(z = direction * length(forward), w = 1f).toFloatArray(),
+                    cameraTarget.toFloatArray()
+                )
+                assertEquals(0f, cameraUp.x, ABSOLUTE_TOLERANCE)
+                assertTrue(cameraUp.y > 0f)
+            }
+        }
+    }
+
+    @Test
+    fun lookTowardsInvertsCameraPose() {
+        val eye = Float3(1f, -2f, 3f)
+        val rotations = listOf(
+            Float3(),
+            Float3(0.3f, -0.7f, 1.1f),
+            Float3(-2.5f, 0.4f, 0.2f),
+            Float3(HALF_PI, 0f, PI),
+        )
+
+        for (angles in rotations) {
+            val pose = translation(eye) * rotation(angles)
+            // The up vector is a hint, so it may have any length and lean along the viewing direction
+            val up = pose.up * 0.5f + pose.forward * 0.3f
+
+            val rightHandedView = lookTowardsRH(eye, -pose.forward * 4f, up)
+            val leftHandedView = lookTowardsLH(eye, pose.forward * 4f, up)
+
+            for (view in listOf(rightHandedView, leftHandedView)) {
+                assertMatEquals(Mat4.identity(), view * pose)
+                assertMatEquals(Mat4.identity(), pose * view)
+            }
+        }
+    }
+
+    @Test
+    fun lookAtMatchesLookTowardsForDirectionToTarget() {
+        val eye = Float3(1f, 2f, 3f)
+        val target = Float3(9f, 5.5f, -2f)
+        val up = Float3(3f, 4f, 5f)
+
+        assertMatEquals(lookTowards(eye, target - eye, up), lookAt(eye, target, up))
+        assertMatEquals(lookTowardsRH(eye, target - eye, up), lookAtRH(eye, target, up))
+        assertMatEquals(lookTowardsLH(eye, target - eye, up), lookAtLH(eye, target, up))
     }
 
     @Test
