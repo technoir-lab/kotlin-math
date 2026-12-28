@@ -1334,15 +1334,7 @@ fun lookAt(eye: Float3, target: Float3, up: Float3 = Float3(z = 1.0f)): Mat4 {
  * @param up The up vector of the camera (default is Z-up).
  */
 fun lookAtRH(eye: Float3, target: Float3, up: Float3 = Float3(z = 1.0f)): Mat4 {
-    val f = normalize(target - eye)
-    val r = normalize(f x up)
-    val u = r x f
-    return Mat4(
-        Float4(r.x, u.x, -f.x),
-        Float4(r.y, u.y, -f.y),
-        Float4(r.z, u.z, -f.z),
-        Float4(-dot(r, eye), -dot(u, eye), dot(f, eye), 1.0f)
-    )
+    return lookTowardsRH(eye, target - eye, up)
 }
 
 /**
@@ -1356,29 +1348,67 @@ fun lookAtRH(eye: Float3, target: Float3, up: Float3 = Float3(z = 1.0f)): Mat4 {
  * @param up The up vector of the camera (default is Z-up).
  */
 fun lookAtLH(eye: Float3, target: Float3, up: Float3 = Float3(z = 1.0f)): Mat4 {
-    val f = normalize(target - eye)
-    val r = normalize(up x f)
-    val u = f x r
-    return Mat4(
-        Float4(r.x, u.x, f.x),
-        Float4(r.y, u.y, f.y),
-        Float4(r.z, u.z, f.z),
-        Float4(-dot(r, eye), -dot(u, eye), -dot(f, eye), 1.0f)
-    )
+    return lookTowardsLH(eye, target - eye, up)
 }
 
 /**
- * Returns a view matrix looking from [eye] in the direction [forward].
+ * Returns a right-handed world-to-camera view matrix looking from [eye] in the direction [forward].
+ * Equivalent to [lookTowardsRH]; the camera looks along its negative Z axis.
+ *
+ * [forward] and [up] must be nonzero and not parallel to each other. They do not need to be normalized.
  *
  * @param eye The position of the eye/camera.
  * @param forward The direction to look towards.
  * @param up The up vector of the camera (default is Z-up).
  */
 fun lookTowards(eye: Float3, forward: Float3, up: Float3 = Float3(z = 1.0f)): Mat4 {
-    val f = normalize(forward)
-    val r = normalize(f x up)
-    val u = normalize(r x f)
-    return Mat4(Float4(r), Float4(u), Float4(-f), Float4(eye, 1.0f))
+    return lookTowardsRH(eye, forward, up)
+}
+
+/**
+ * Returns a right-handed world-to-camera view matrix looking from [eye] in the direction [forward].
+ * The camera looks along its negative Z axis.
+ *
+ * [forward] and [up] must be nonzero and not parallel to each other. They do not need to be normalized.
+ *
+ * @param eye The position of the eye/camera.
+ * @param forward The direction to look towards.
+ * @param up The up vector of the camera (default is Z-up).
+ */
+fun lookTowardsRH(eye: Float3, forward: Float3, up: Float3 = Float3(z = 1.0f)): Mat4 {
+    return viewMatrix(eye, -normalize(forward), up)
+}
+
+/**
+ * Returns a left-handed world-to-camera view matrix looking from [eye] in the direction [forward].
+ * The camera looks along its positive Z axis.
+ *
+ * [forward] and [up] must be nonzero and not parallel to each other. They do not need to be normalized.
+ *
+ * @param eye The position of the eye/camera.
+ * @param forward The direction to look towards.
+ * @param up The up vector of the camera (default is Z-up).
+ */
+fun lookTowardsLH(eye: Float3, forward: Float3, up: Float3 = Float3(z = 1.0f)): Mat4 {
+    return viewMatrix(eye, normalize(forward), up)
+}
+
+/**
+ * Returns the world-to-camera transform of a camera at [eye] with the normalized Z axis [zAxis].
+ *
+ * The camera-to-world transform has the camera axes as columns and [eye] as its translation. The axes
+ * are orthonormal, so the inverse returned here has them as rows, and its translation maps [eye] to
+ * the origin.
+ */
+private fun viewMatrix(eye: Float3, zAxis: Float3, up: Float3): Mat4 {
+    val xAxis = normalize(up x zAxis)
+    val yAxis = zAxis x xAxis
+    return Mat4(
+        Float4(xAxis.x, yAxis.x, zAxis.x),
+        Float4(xAxis.y, yAxis.y, zAxis.y),
+        Float4(xAxis.z, yAxis.z, zAxis.z),
+        Float4(-dot(xAxis, eye), -dot(yAxis, eye), -dot(zAxis, eye), 1.0f)
+    )
 }
 
 /**

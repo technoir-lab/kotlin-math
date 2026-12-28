@@ -26,8 +26,9 @@ This fork differs from the [upstream implementation](https://github.com/romaingu
   outputs. Use `radians()` and `degrees()` for explicit conversions.
 - `Mat4.rotation` returns ZYX Euler angles that `rotation(Float3)` turns back into
   the same rotation; upstream uses a different order and reverses the Y angle.
-- `lookAt` returns a right-handed world-to-camera view matrix; upstream returns
-  a camera-to-world transform. Explicit `lookAtRH` and `lookAtLH` variants are available.
+- `lookAt` and `lookTowards` return right-handed world-to-camera view matrices;
+  upstream returns camera-to-world transforms. Explicit `RH` and `LH` variants of
+  both are available.
 - `perspective` defaults to right-handed coordinates and maps near/far depth to
   `[0, 1]`; upstream uses left-handed coordinates and `[-1, 1]`. Both
   `perspectiveRH` and `perspectiveLH` use `[0, 1]` depth.
@@ -222,8 +223,22 @@ val leftHandedView = lookAtLH(eye, target)
 val cameraSpacePoint = view * Float4(worldSpacePoint, 1.0f)
 ```
 
-The eye and target must differ, and the up vector must be nonzero and not
-parallel to the viewing direction.
+`lookTowards`, `lookTowardsRH` and `lookTowardsLH` create the same matrices from a
+viewing direction instead of a target:
+
+```kotlin
+val view = lookTowards(eye, forward = target - eye) // Same as lookAt(eye, target)
+```
+
+The eye and target must differ, the viewing direction must be nonzero, and the up
+vector must be nonzero and not parallel to the viewing direction.
+
+To place an object at the camera, invert the view matrix to get the
+camera-to-world transform:
+
+```kotlin
+val cameraToWorld = inverse(view)
+```
 
 ### Perspective projections
 
